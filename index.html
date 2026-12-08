@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo Invisible 🎄</title>
+<style>
+  :root { --rojo:#c0392b; --verde:#1e6b46; --crema:#fff8ec; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: linear-gradient(160deg, #123d2a, #1e6b46 60%, #2d8a5e);
+    color: #2b2b2b; padding: 16px;
+  }
+  .card {
+    background: var(--crema); width: 100%; max-width: 440px; border-radius: 20px;
+    padding: 28px 24px; box-shadow: 0 12px 40px rgba(0,0,0,.35); text-align: center;
+    border-top: 8px solid var(--rojo);
+  }
+  h1 { margin: 0 0 4px; font-size: 1.8rem; color: var(--rojo); }
+  p.sub { margin: 0 0 16px; color: #666; }
+  #tituloGrupo { font-weight: 700; color: var(--verde); margin: -8px 0 12px; }
+  label { display: block; text-align: left; font-weight: 600; margin: 14px 0 6px; }
+  input, select, textarea {
+    width: 100%; padding: 12px; font-size: 1rem; border: 2px solid #ddd; border-radius: 10px; background: #fff; font-family: inherit;
+  }
+  textarea { min-height: 120px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--verde); }
+  button {
+    margin-top: 20px; width: 100%; padding: 14px; font-size: 1.05rem; font-weight: 700;
+    color: #fff; background: var(--rojo); border: 0; border-radius: 12px; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .6; cursor: wait; }
+  button.sec { background: var(--verde); }
+  button.link { background: none; color: #777; font-weight: 500; font-size: .9rem; margin-top: 10px; text-decoration: underline; padding: 6px; }
+  .hidden { display: none !important; }
+  .resultado { font-size: 2.4rem; font-weight: 800; color: var(--verde); margin: 8px 0 4px; word-break: break-word; }
+  .regalo { font-size: 3rem; }
+  .aviso { font-size: .85rem; color: #777; margin-top: 16px; }
+  .error { color: var(--rojo); font-weight: 600; margin-top: 12px; min-height: 1.2em; }
+  .linkbox { background: #fff; border: 2px dashed var(--verde); border-radius: 10px; padding: 10px; word-break: break-all; font-size: .9rem; user-select: all; }
+  ul.estado { list-style: none; padding: 0; margin: 8px 0 0; text-align: left; }
+  ul.estado li { padding: 4px 0; border-bottom: 1px solid #eee; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+  #modal .caja { background: #fff; border-radius: 16px; padding: 22px; max-width: 360px; width: 100%; text-align: center; }
+  #modal .fila { display: flex; gap: 10px; }
+  #modal button { margin-top: 16px; }
+  #modal button.no { background: #999; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🎅 Amigo Invisible</h1>
+  <p class="sub">¡Sorteo secreto para tu grupo!</p>
+  <div id="tituloGrupo" class="hidden"></div>
+
+  <!-- Inicio -->
+  <div id="vInicio">
+    <button class="sec" id="btnIrEntrarGrupo">Entrar a un grupo</button>
+    <button id="btnIrCrearGrupo">Crear un grupo nuevo</button>
+  </div>
+
+  <!-- Entrar a un grupo existente -->
+  <div id="vEntrarGrupo" class="hidden">
+    <label for="gBuscar">Nombre del grupo (o el link que te pasaron)</label>
+    <input id="gBuscar" type="text" autocomplete="off">
+    <button id="btnBuscarGrupo">Entrar</button>
+  </div>
+
+  <!-- Crear grupo -->
+  <div id="vCrearGrupo" class="hidden">
+    <label for="gTitulo">Nombre del grupo</label>
+    <input id="gTitulo" type="text" maxlength="40" placeholder="Ej: Familia Pérez" autocomplete="off">
+    <label for="gNombres">Participantes (uno por línea, mínimo 3)</label>
+    <textarea id="gNombres" placeholder="Santi&#10;Bauti&#10;Tomi"></textarea>
+    <label for="gCodigo">Código secreto del grupo (4 o más caracteres)</label>
+    <input id="gCodigo" type="password" autocomplete="off">
+    <label for="gAdmin1">Tu PIN de administrador (6 a 12 números)</label>
+    <input id="gAdmin1" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
+    <label for="gAdmin2">Repetí el PIN de administrador</label>
+    <input id="gAdmin2" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
+    <button id="btnCrearGrupo">Crear grupo</button>
+  </div>
+
+  <!-- Grupo creado -->
+  <div id="vGrupoCreado" class="hidden">
+    <p>🎉 ¡Grupo creado! Pasale este link a los participantes y avisales el código secreto:</p>
+    <div class="linkbox" id="linkGrupo"></div>
+    <button class="sec" id="btnCopiar">Copiar link</button>
+    <button id="btnSeguir">Ir al grupo</button>
+  </div>
+
+  <!-- Elegir nombre -->
+  <div id="vNombre" class="hidden">
+    <label for="nombre">¿Quién sos?</label>
+    <select id="nombre"></select>
+    <button id="btnContinuar">Continuar</button>
+    <button class="link" id="btnAdmin">Administrar este grupo</button>
+  </div>
+
+  <!-- Primera vez: crear PIN -->
+  <div id="vCrear" class="hidden">
+    <p>Hola <strong class="quien"></strong>, es tu primera vez.</p>
+    <label for="codigo">Código secreto del grupo</label>
+    <input id="codigo" type="password" placeholder="El que te pasó quien creó el grupo" autocomplete="off">
+    <label for="pin1">Elegí tu PIN (4 a 8 dígitos)</label>
+    <input id="pin1" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+    <label for="pin2">Repetí tu PIN</label>
+    <input id="pin2" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+    <button id="btnCrear">Guardar PIN y ver mi amigo 🎁</button>
+  </div>
+
+  <!-- Ya tiene PIN -->
+  <div id="vEntrar" class="hidden">
+    <p>Hola <strong class="quien"></strong>, ingresá tu PIN.</p>
+    <label for="pinEntrar">Tu PIN</label>
+    <input id="pinEntrar" type="password" inputmode="numeric" maxlength="8" autocomplete="off">
+    <button id="btnEntrar">Ver mi amigo invisible 🎁</button>
+    <p class="aviso">¿Olvidaste tu PIN? Pedile al administrador del grupo que lo reinicie.</p>
+  </div>
+
+  <!-- Resultado -->
+  <div id="vResultado" class="hidden">
+    <p>Hola <strong class="quien"></strong>, tu amigo invisible es:</p>
+    <div class="regalo">🎁</div>
+    <div class="resultado" id="resultado"></div>
+    <p class="aviso">¡Shhh! No se lo cuentes a nadie.</p>
+    <button class="sec" id="btnSalir">Salir</button>
+  </div>
+
+  <!-- Administración -->
+  <div id="vAdminLogin" class="hidden">
+    <p><strong>Administración</strong></p>
+    <label for="pinAdmin">PIN de administrador</label>
+    <input id="pinAdmin" type="password" inputmode="numeric" maxlength="12" autocomplete="off">
+    <button id="btnAdminEntrar">Entrar</button>
+  </div>
+  <div id="vAdminPanel" class="hidden">
+    <p><strong>Administración</strong></p>
+    <div class="aviso" style="margin-top:0">Quiénes ya crearon su PIN:</div>
+    <ul class="estado" id="estado"></ul>
+    <label for="adminPersona">Reiniciar el PIN de una persona</label>
+    <select id="adminPersona"></select>
+    <button class="sec" id="btnResetPersona">Reiniciar PIN de esa persona</button>
+    <hr style="margin:24px 0 4px;border:0;border-top:1px solid #ddd">
+    <p class="aviso">Borra todos los PIN y hace un sorteo nuevo con relaciones distintas.</p>
+    <button id="btnResetTodo">Reiniciar todo el sorteo</button>
+    <div class="aviso" id="adminMsg"></div>
+    <button class="link" id="btnAdminSalir">Salir</button>
+  </div>
+
+  <div class="error" id="error"></div>
+  <button class="link hidden" id="btnVolver">← Volver</button>
+</div>
+
+<div id="modal" class="hidden">
+  <div class="caja">
+    <div id="modalMsg"></div>
+    <div class="fila">
+      <button class="no" id="modalNo">Cancelar</button>
+      <button id="modalSi">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- Base de datos (Firebase Realtime Database vía REST) ----------
+  const DB_URL = "https://amigo-invisible-2-fa9bb-default-rtdb.firebaseio.com";
+  const store = {
+    u: p => DB_URL.replace(/\/$/, "") + "/amigo-invisible/" + p + ".json",
+    async get(p, q = "") {
+      const r = await fetch(this.u(p) + q);
+      if (!r.ok) throw new Error("db");
+      return await r.json(); // null si no existe
+    },
+    async set(p, obj) {
+      const r = await fetch(this.u(p), { method: "PUT", body: JSON.stringify(obj) });
+      if (!r.ok) throw new Error("db");
+    },
+    async del(p) {
+      const r = await fetch(this.u(p), { method: "DELETE" });
+      if (!r.ok) throw new Error("db");
+    }
+  };
+
+  // ---------- Utilidades ----------
+  const slug = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+
+  // Devuelve la lista de participantes limpia, o lanza Error con el motivo.
+  function parseNombres(texto) {
+    const lista = texto.split(/[\n,;]+/).map(s => s.trim().replace(/\s+/g, " ")).filter(Boolean);
+    if (lista.length < 3) throw new Error("Necesitás al menos 3 participantes.");
+    if (lista.length > 30) throw new Error("Máximo 30 participantes.");
+    if (lista.some(n => n.length > 20)) throw new Error("Cada nombre puede tener hasta 20 caracteres.");
+    const vistos = new Set();
+    for (const n of lista) {
+      const k = n.toLowerCase();
+      if (vistos.has(k)) throw new Error("Hay un nombre repetido: " + n);
+      vistos.add(k);
+    }
+    return lista;
+  }
+
+  // ---------- Sorteo determinista (mismo código y ronda => mismo resultado para todos) ----------
+  function hashSemilla(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return (h ^= h >>> 16) >>> 0;
+    };
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const normCodigo = c => c.trim().toLowerCase();
+  // Sattolo: un único ciclo => nadie se toca a sí mismo y nadie se repite como receptor.
+  function sorteo(nombres, codigo, ronda) {
+    const rand = mulberry32(hashSemilla(normCodigo(codigo) + "|" + (ronda || 0) + "|" + nombres.join("/"))());
+    const orden = nombres.slice();
+    for (let i = orden.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * i);
+      [orden[i], orden[j]] = [orden[j], orden[i]];
+    }
+    const asignacion = {};
+    orden.forEach((n, i) => { asignacion[n] = orden[(i + 1) % orden.length]; });
+    return asignacion;
+  }
+
+  // ---------- Criptografía (PBKDF2 + AES-GCM) ----------
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  const unhex = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
+  const saltAleatoria = () => hex(crypto.getRandomValues(new Uint8Array(16)));
+
+  async function hashHex(texto, saltHex, iter) {
+    const base = await crypto.subtle.importKey("raw", enc.encode(texto), "PBKDF2", false, ["deriveBits"]);
+    return hex(await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt: unhex(saltHex), iterations: iter, hash: "SHA-256" }, base, 256));
+  }
+  async function clave(pin, salt) {
+    const base = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt, iterations: 200000, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function cifrar(texto, pin) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await clave(pin, salt), enc.encode(texto));
+    return { salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+  }
+  async function descifrar(obj, pin) { // lanza error si el PIN es incorrecto
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(obj.iv) },
+      await clave(pin, unb64(obj.salt)), unb64(obj.ct));
+    return dec.decode(pt);
+  }
+  const ITER_CODIGO = 200000, ITER_ADMIN = 300000;
+
+  // ---------- Interfaz ----------
+  const $ = id => document.getElementById(id);
+  const VISTAS = ["vInicio", "vEntrarGrupo", "vCrearGrupo", "vGrupoCreado", "vNombre", "vCrear", "vEntrar", "vResultado", "vAdminLogin", "vAdminPanel"];
+  // A qué vista vuelve el botón "Volver" (si una vista no está acá, no tiene botón).
+  const VOLVER = { vEntrarGrupo: "vInicio", vCrearGrupo: "vInicio", vNombre: "vInicio", vCrear: "vNombre", vEntrar: "vNombre", vAdminLogin: "vNombre" };
+  let G = null;        // grupo actual: { id, cfg }
+  let actual = null;   // índice del participante elegido
+
+  const nombreActual = () => G.cfg.nombres[actual];
+  const errRed = () => $("error").textContent = "No pude conectar con la base de datos. Revisá tu conexión e intentá de nuevo.";
+  const err = m => $("error").textContent = m;
+
+  function mostrar(v) {
+    VISTAS.forEach(x => $(x).classList.toggle("hidden", x !== v));
+    $("btnVolver").classList.toggle("hidden", !VOLVER[v]);
+    $("error").textContent = "";
+    const t = $("tituloGrupo");
+    t.classList.toggle("hidden", !G || ["vInicio", "vEntrarGrupo", "vCrearGrupo"].includes(v));
+    if (G) t.textContent = "👥 " + G.cfg.titulo;
+    document.querySelectorAll(".quien").forEach(e => e.textContent = (G && actual !== null) ? nombreActual() : "");
+  }
+  function limpiarSensibles() {
+    ["codigo", "pin1", "pin2", "pinEntrar", "pinAdmin", "gCodigo", "gAdmin1", "gAdmin2"].forEach(i => $(i).value = "");
+    $("resultado").textContent = "";
+  }
+  function confirmar(msg) {
+    return new Promise(res => {
+      $("modalMsg").textContent = msg;
+      $("modal").classList.remove("hidden");
+      const cerrar = v => { $("modal").classList.add("hidden"); res(v); };
+      $("modalSi").onclick = () => cerrar(true);
+      $("modalNo").onclick = () => cerrar(false);
+    });
+  }
+  const pinValido = p => /^\d{4,8}$/.test(p);
+  const pinAdminValido = p => /^\d{6,12}$/.test(p);
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  function fijarUrl(q) { try { history.replaceState(null, "", location.pathname + q); } catch (e) {} }
+  const urlGrupo = id => location.origin + location.pathname + "?g=" + id;
+
+  function llenarNombres(sel) {
+    sel.innerHTML = "";
+    G.cfg.nombres.forEach((n, i) => { const o = document.createElement("option"); o.value = i; o.textContent = n; sel.appendChild(o); });
+  }
+
+  async function cargarGrupo(id) {
+    const cfg = await store.get(id + "/config");
+    if (!cfg) return false;
+    cfg.nombres = Array.isArray(cfg.nombres) ? cfg.nombres : Object.values(cfg.nombres);
+    G = { id, cfg };
+    actual = null;
+    llenarNombres($("nombre"));
+    llenarNombres($("adminPersona"));
+    return true;
+  }
+
+  $("btnVolver").onclick = () => {
+    const actualVista = VISTAS.find(v => !$(v).classList.contains("hidden"));
+    const destino = VOLVER[actualVista];
+    limpiarSensibles();
+    if (destino === "vInicio") { G = null; actual = null; fijarUrl(""); }
+    mostrar(destino);
+  };
+
+  // --- Inicio ---
+  $("btnIrEntrarGrupo").onclick = () => mostrar("vEntrarGrupo");
+  $("btnIrCrearGrupo").onclick = () => mostrar("vCrearGrupo");
+
+  // --- Entrar a un grupo ---
+  async function entrarAGrupo(id) {
+    try {
+      if (await cargarGrupo(id)) mostrar("vNombre"); else { mostrar("vEntrarGrupo"); err("No encontré ese grupo."); }
+    } catch (e) { errRed(); }
+  }
+  $("btnBuscarGrupo").onclick = async () => {
+    let t = $("gBuscar").value.trim();
+    const m = t.match(/[?&]g=([^&#\s]+)/);
+    const id = slug(m ? decodeURIComponent(m[1]) : t);
+    if (!id) return err("Escribí el nombre del grupo.");
+    $("btnBuscarGrupo").disabled = true;
+    await entrarAGrupo(id);
+    $("btnBuscarGrupo").disabled = false;
+  };
+  $("gBuscar").addEventListener("keydown", e => { if (e.key === "Enter") $("btnBuscarGrupo").click(); });
+
+  // --- Crear grupo ---
+  $("btnCrearGrupo").onclick = async () => {
+    const titulo = $("gTitulo").value.trim(), id = slug(titulo);
+    const codigo = $("gCodigo").value, a1 = $("gAdmin1").value, a2 = $("gAdmin2").value;
+    if (!id) return err("Poné un nombre para el grupo.");
+    let nombres;
+    try { nombres = parseNombres($("gNombres").value); } catch (e) { return err(e.message); }
+    if (normCodigo(codigo).length < 4) return err("El código secreto debe tener al menos 4 caracteres.");
+    if (!pinAdminValido(a1)) return err("El PIN de administrador debe tener entre 6 y 12 números.");
+    if (a1 !== a2) return err("Los PIN de administrador no coinciden.");
+    $("btnCrearGrupo").disabled = true;
+    try {
+      if (await store.get(id + "/config")) return err("Ya existe un grupo con ese nombre. Probá con otro.");
+      const codeSalt = saltAleatoria(), adminSalt = saltAleatoria();
+      const cfg = {
+        titulo, nombres, codeSalt, adminSalt,
+        codeHash: await hashHex(normCodigo(codigo), codeSalt, ITER_CODIGO),
+        adminHash: await hashHex(a1, adminSalt, ITER_ADMIN)
+      };
+      await store.set(id + "/config", cfg);
+      G = { id, cfg }; actual = null;
+      llenarNombres($("nombre")); llenarNombres($("adminPersona"));
+      $("linkGrupo").textContent = urlGrupo(id);
+      limpiarSensibles();
+      mostrar("vGrupoCreado");
+    } catch (e) { errRed(); }
+    finally { $("btnCrearGrupo").disabled = false; }
+  };
+  $("btnCopiar").onclick = async () => {
+    try { await navigator.clipboard.writeText(urlGrupo(G.id)); $("btnCopiar").textContent = "¡Copiado!"; }
+    catch (e) { $("btnCopiar").textContent = "Seleccioná el link y copialo"; }
+  };
+  $("btnSeguir").onclick = () => { fijarUrl("?g=" + G.id); mostrar("vNombre"); };
+
+  // --- Elegir nombre ---
+  $("btnContinuar").onclick = async () => {
+    actual = +$("nombre").value;
+    $("btnContinuar").disabled = true;
+    try { mostrar((await store.get(G.id + "/pins/" + actual)) ? "vEntrar" : "vCrear"); }
+    catch (e) { errRed(); }
+    finally { $("btnContinuar").disabled = false; }
+  };
+
+  // --- Crear PIN (primera vez) ---
+  $("btnCrear").onclick = async () => {
+    const codigo = $("codigo").value, p1 = $("pin1").value, p2 = $("pin2").value;
+    if (!codigo.trim()) return err("Poné el código secreto del grupo.");
+    if (!pinValido(p1)) return err("El PIN debe tener entre 4 y 8 números.");
+    if (p1 !== p2) return err("Los PIN no coinciden.");
+    $("btnCrear").disabled = true;
+    try {
+      if ((await hashHex(normCodigo(codigo), G.cfg.codeSalt, ITER_CODIGO)) !== G.cfg.codeHash)
+        return err("Ese no es el código secreto de este grupo. Revisalo.");
+      if (!(await confirmar("¿Confirmás que sos " + nombreActual() + "? Nadie más debería ver esta pantalla."))) return;
+      if (await store.get(G.id + "/pins/" + actual)) { mostrar("vEntrar"); return err("Este nombre ya tiene PIN. Ingresalo."); }
+      const ronda = (await store.get(G.id + "/ronda")) || 0;
+      const resultado = sorteo(G.cfg.nombres, codigo, ronda)[nombreActual()];
+      await store.set(G.id + "/pins/" + actual, await cifrar(resultado, p1));
+      $("resultado").textContent = resultado;
+      limpiarSensibles(); $("resultado").textContent = resultado;
+      mostrar("vResultado");
+    } catch (e) { errRed(); }
+    finally { $("btnCrear").disabled = false; }
+  };
+
+  // --- Ingresar con PIN ---
+  $("btnEntrar").onclick = async () => {
+    const pin = $("pinEntrar").value;
+    $("btnEntrar").disabled = true;
+    try {
+      const blob = await store.get(G.id + "/pins/" + actual);
+      if (!blob) { mostrar("vCrear"); return; }
+      try {
+        const resultado = await descifrar(blob, pin);
+        limpiarSensibles(); $("resultado").textContent = resultado;
+        mostrar("vResultado");
+      } catch (e) { await espera(800); err("PIN incorrecto."); $("pinEntrar").value = ""; }
+    } catch (e) { errRed(); }
+    finally { $("btnEntrar").disabled = false; }
+  };
+  $("pinEntrar").addEventListener("keydown", e => { if (e.key === "Enter") $("btnEntrar").click(); });
+
+  $("btnSalir").onclick = () => { limpiarSensibles(); actual = null; mostrar("vNombre"); };
+
+  // --- Administración ---
+  async function refrescarEstado() {
+    const pins = (await store.get(G.id + "/pins", "?shallow=true")) || {};
+    const ul = $("estado"); ul.innerHTML = "";
+    G.cfg.nombres.forEach((n, i) => {
+      const li = document.createElement("li");
+      li.textContent = (pins[i] ? "✅ " : "⏳ ") + n;
+      ul.appendChild(li);
+    });
+  }
+  $("btnAdmin").onclick = () => mostrar("vAdminLogin");
+  $("btnAdminEntrar").onclick = async () => {
+    const pin = $("pinAdmin").value;
+    $("btnAdminEntrar").disabled = true;
+    try {
+      if ((await hashHex(pin, G.cfg.adminSalt, ITER_ADMIN)) === G.cfg.adminHash) {
+        await refrescarEstado();
+        $("adminMsg").textContent = "";
+        mostrar("vAdminPanel");
+      } else { await espera(800); err("PIN de administrador incorrecto."); }
+    } catch (e) { errRed(); }
+    finally { $("btnAdminEntrar").disabled = false; $("pinAdmin").value = ""; }
+  };
+  $("pinAdmin").addEventListener("keydown", e => { if (e.key === "Enter") $("btnAdminEntrar").click(); });
+
+  $("btnResetPersona").onclick = async () => {
+    const i = +$("adminPersona").value, n = G.cfg.nombres[i];
+    if (!(await confirmar("¿Reiniciar el PIN de " + n + "? Va a poder crear uno nuevo y ver el mismo amigo invisible."))) return;
+    try { await store.del(G.id + "/pins/" + i); await refrescarEstado(); $("adminMsg").textContent = "Listo: PIN de " + n + " reiniciado."; }
+    catch (e) { errRed(); }
+  };
+  $("btnResetTodo").onclick = async () => {
+    if (!(await confirmar("Esto borra TODOS los PIN y genera un sorteo nuevo con relaciones distintas. Todos tendrán que crear su PIN de nuevo. ¿Seguro?"))) return;
+    try {
+      const ronda = ((await store.get(G.id + "/ronda")) || 0) + 1;
+      await store.del(G.id + "/pins");
+      await store.set(G.id + "/ronda", ronda);
+      await refrescarEstado();
+      $("adminMsg").textContent = "Listo: sorteo reiniciado (ronda " + ronda + "). Todos deben crear su PIN de nuevo.";
+    } catch (e) { errRed(); }
+  };
+  $("btnAdminSalir").onclick = () => { actual = null; mostrar("vNombre"); };
+
+  // --- Arranque: si el link trae ?g=nombre, entra directo al grupo ---
+  (async () => {
+    const g = new URLSearchParams(location.search).get("g");
+    if (g) await entrarAGrupo(slug(g));
+  })();
+</script>
+</body>
+</html>
